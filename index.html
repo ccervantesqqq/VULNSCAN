@@ -1,0 +1,698 @@
+<!DOCTYPE html>
+<html lang ="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title> Sisytema de Detección de Vulnerabilidades</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudfare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #1f2937;
+            --secondary: #374151;
+            --danger: #dc2626;
+            --warning: #f97316;
+            --success: #10b981;
+            --info: #3b82f6;
+            --light: #f3f4f6;
+            --dark: #111827;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            font-family: 'Segoe UI', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            color: var(--dark);
+        }
+
+        .navbar {
+            background: var(--primary);
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            padding: 1rem 0;
+        }
+
+        .navbar-brand {
+            font-weight: 700;
+            font-size: 1.5rem;
+            color: white !important;
+            display: flex; 
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .navbar-brand i {
+            color: var(--info)
+        }
+
+        .container-fluid {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .hero-section {
+            background: white;
+            border-radius: 15 px;
+            padding: 2rem;
+            margin: 2rem 0;
+            box-shadow: 0 10px 30 px rgba(0, 0, 0, 0.2);
+            animation: slideIn 0.5s ease-out;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .hero-section h1 {
+            color: var(--primary);
+            margin-bottom: 1rem;
+            font-weight: 700;
+        }
+
+        .hero-section p {
+            color: var(--secondary);
+            font-size: 1.1rem;
+        }
+
+        .form-container {
+            background: white;
+            border-radius: 15px;
+            padding: 2rem;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            margin-bottom: 2rem;
+        }
+
+        .form-label {
+            font-weight: 600;
+            color: var(--primary);
+            margin-bottom: 0.5rem;
+        }
+
+        .form-control {
+            border: 2px solid var(--light);
+            border-radius: 10px;
+            padding: 0.75rem 1rem;
+            transition: all 0.3s ease;
+        }
+
+        .form-control:focus {
+            border-color: var(--info);
+            box-shadow: 0 0 0 0.2rem rgba(59, 130, 246 , 0.25);
+        }
+
+        .btn-scan {
+            background: linear-gradient(135deg, var(--info) 0%, #2563eb 100%);
+            border: none;
+            border-radius: 10px;
+            padding: 0.75rem 2rem;
+            font-weight: 600;
+            color: white;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            width: 100%;
+            margin-top: 1rem;
+        }
+
+        .btn-scan:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(59, 130, 246, 0.3);
+        }
+
+        .btn-scan:active {
+            transform: translateY(0)
+        }
+
+        .btn-scan:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .spinner-container {
+            display: none;
+            text-align: center;
+            padding: 2rem;
+            background: white;
+            border-radius: 15px;
+            margin-top: 1rem;
+        }
+
+        .spinner-container.active {
+            display: block;
+        }
+
+        .spinner-border {
+            color: var(--info);
+            width: 50px;
+            height: 50px;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1.5rem;
+            margin: 2rem 0;
+        }
+
+        .stats-card {
+            background: white;
+            border-radius: 15px;
+            padding: 1.5rem;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            transition: all 0.3s ease;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
+        }
+
+        .stat-icon {
+            font-size: 2rem;
+            width: 60px;
+            height: 60px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: var(--light);
+        }
+
+        .stat-icon.critical {
+            background: rgba(220, 38, 38, 0.1);
+            color: var(--danger);
+        }
+
+        .stat-icon.warning {
+            background: rgba(249, 115, 22, 0.1);
+            color: var(--warning);
+        }
+
+        .stat-icon.success {
+            background: rgba(16, 185, 129, 0.1);
+            color: var(--success);
+        }
+
+        .stat-content h3 {
+            color: var(--primary);
+            font-size: 1.5rem;
+            margin-bottom: 0.25rem;
+        }
+
+        .stat-content p {
+            color: var(--secondary);
+            font-size: 0.9rem;
+        }
+
+        .results-section {
+            background: white;
+            border-radius: 15px;
+            padding: 2rem;
+            margin: 2rem 0;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+        }
+
+        .results-section h2 {
+            color: var(--primary);
+            margin-bottom: 1.5rem;
+            font-weight: 700;
+        }
+
+        .table-responsive {
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        .table {
+            margin-bottom: 0;
+        }
+
+        .table thead {
+            background: var(--light);
+        }
+
+        .table th {
+            border: none;
+            font-weight: 600;
+            color: var(--primary);
+            padding: 1rem;
+        }
+
+        .table td {
+            border: none;
+            border-top: 1px solid var(--light);
+            padding: 1rem;
+            vertical-align: middle;
+        }
+
+        .severity-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.5rem 1rem;
+            border-radius: 8px;
+            font-weight: 600;
+            font-size: 0.85rem;
+        }
+
+        .severity-critical {
+            background: rgba(220, 38, 38, 0.1);
+            color: var(--danger);
+        }
+
+        .severity-high {
+            background: rgba(249, 115, 22, 0.1);
+            color: var(--warning);
+        }
+
+        .severity-medium {
+            background: rgba(234, 179, 8, 0.1);
+            color: #ca8a04
+        }
+
+        .severity-low{
+            background: rgba(59, 130, 246, 0.1);
+            color: var(--info);
+        }
+
+        .btn-pdf {
+            background: linear-gradient(135deg, var(--danger) 0%, #991b1b 100%);
+            color: white;
+            border: none;
+            padding: 0.5rem 1.5rem;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+
+        .btn-pdf:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(220, 38, 38, 0.3);
+        }
+
+        .alert-container {
+            margin-bottom: 1.5rem;
+        }
+
+        .badge-secondary {
+            background: var(--secondary) !important;
+        }
+
+        .footer {
+            background: var(--secondary);
+            color: white;
+            text-align: center;
+            padding: 2rem;
+            margin-top: 3rem;
+        }
+
+        .loading-text {
+            color: var(--secondary);
+            margin-top: 1rem;
+        }
+
+        @media (max-width: 768px) {
+            .form-container {
+                padding: 1.5rem;
+            }
+
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .btn-scan {
+                padding: 0.6rem 1.5rem;
+            }
+        }
+    </style>
+</head> 
+<body>
+    <!--navbar-->
+    <nav class="navbar navbar-expand-lg">
+        <div class="container-fluid">
+            <a class="navbar-brand" href="/">
+                <i class="fas fa-shield-alt"></i>
+                VulnScanner
+            </a>
+            <span class="navbar-text text-white">Sistema de Detección de Vulnerabilidades</span>
+        </div>
+    </nav>
+
+    <!--Main content-->
+    <div class="container-fluid py-4">
+        <!--Hero selection-->
+        <div class="hero-section">
+            <h1><i class="fas fa-bulleye"></i> Escanea y Monitorea Vulnerabilidades</h1>
+            <p>Detecta puertos abiertos, servicio vulnerables y genera reportes detallados en PDF</p>
+        </div>
+
+        <!--Alertas-->
+        <div id="alertContainer" class="alert-container"></div>
+
+        <!--Formulario escaneo-->
+        <div class="form-container">
+            <h3 class="mb-3"><i class="fas fa-cogs"></i>Configurar Escaneo</h3>
+
+            <form id="scanForm">
+                <div class="mb-3">
+                    <label for="targetInput" class="form-label">
+                        <i class="fas fa-desktop"></i>Objetivo (IP o Hostname)
+                    </label>
+                    <input 
+                    type="text"
+                    class="form-control"
+                    id="targetInput"
+                    placeholder="ej: 192.168.1.1 o ejemplo.com"
+                    required
+                    >
+                    <small class="text-muted">Ingresa una IP o nombre de dominio válido</small>
+                </div>
+
+                <div class="mb-3">
+                    <label for="scanType" class="form-label">
+                        <i class="fas fa-gauge"></i>Tipo de Escaneo
+                    </label>
+                    <select class="form-control" id="scanType">
+                        <option value="rapido">Rápido (2-3 minutos)</option>
+                        <option value="completo" selected>Completo (5-10 minutos)</option>
+                    </select>
+                </div>
+                
+                <!--Botón-->
+                <button type="submit" class="btn-scan" id="scanBtn">
+                    <i class="fas fa-play"></i> Iniciar Escaneo
+                </button>
+            </form>
+
+            <!--Spinner-->
+            <div class="spinner-container" id="spinnerContainer">
+                <div class="spinner-border" role="status">
+                    <span class="visually-hidden">Escaneando...</span>
+                </div>
+                <p class="loading-text">Escaneo en progreso...Esto puede tardar varios minutos</p>
+                <p class="text-muted small">Por favor, no cierre esta página</p>
+            </div>
+        </div>
+
+        <!--Estadísticas-->
+        <div id="statsContainer"></div>
+
+        <!--Resultados-->
+        <div id="resultsContainer"></div>
+    </div>
+
+    <!--footer-->
+    <div class="footer">
+        <p>&copy; 2025 Sistema de Detección de Vulnerabilidades - Proyecto de Titulación</p>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        const API_BASE = '/api';
+        let currentScanId = null;
+        let scanInterval = null;
+
+        //Formulario de escaneo
+        document.getElementById('scanForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const target = document.getElementById('targetInput').value.trim();
+            const tipo = document.getElementById('scanType').value;
+
+            if (!target) {
+                showAlert('Por favor ingresa un objetivo', 'warning');
+                return;
+            }
+
+            await inicarEscaneo(target, tipo);
+        });
+
+        async function inicarEscaneo(target, tipo) {
+            try{
+                document.getElementById('spinnerContainer').classList.add('active');
+                document.getElementById('scanBtn').disabled = true;
+                document.getElementById('targetInput').disabled = true;
+            
+            const response = await fetch(`${API_BASE}/escanear`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ target, tipo})
+            });
+
+            const data = await response.json();
+
+            if (response.ok) {
+                currentScanId = data.escaneo_id;
+                showAlert(`Escaneo iniciado para ${target}`, 'info');
+                monitorearEscaneo();
+            } else {
+                showAlert(data.error || 'Error al iniciar escaneo', 'danger');
+                resetForm();
+            }
+            } catch (error) {
+                showAlert(`Error: ${error.message}`, 'danger');
+                resetForm;
+            }
+        }
+
+        function monitorearEscaneo(){
+            scanInterval = setInterval(async () => {
+                try {
+                    const response = await fetch(`${API_BASE}/estado/${currentScanId}`);
+                    const data = await response.json();
+
+                    if (data.estado === 'completado') {
+                        clearInterval(scanInterval);
+                        cargarResultados();
+                        showAlert('¡Escaneo compleatdo!', 'success');
+                    } else if (data.estado === 'error') {
+                        clearInterval(scanInterval);
+                        showAlert(`Error en escaneo: ${data.error}`, 'danger');
+                    } 
+                } catch(error){
+                    console.error('Error monitoreando escaneo:', error);
+                }
+            }, 2000);
+        }
+
+        async function cargarResultados(){
+            try {
+                const response = await fetch(`${API_BASE}/resultados/${currentScanId}`);
+                const data = await response.json();
+
+                mostrarEstadisticas(data);
+                mostrarResultados(data);
+
+                document.getElementById('spinnerContainer').classList.remove('active');
+                document.getElementById('scanBtn').disabled = false;
+                document.getElementById('targetInput').disabled = false;
+            } catch(error) {
+                showAlert(`Error cargando resultados: ${error.message}` , 'danger');
+            }
+        }
+
+        function mostrarEstadisticas(data){
+            const container = document.getElementById('statsContainer');
+            const stats = data.estadisticas;
+
+            const html = `
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-icon success">
+                            <i class="fas fa-shield-alt"></i>
+                        </div>
+                    <div class="stat-content">
+                        <h3>${stats.puertos_abiertos}</h3>
+                        <p>Puertos ABiertos</p>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon critical">
+                            <i class="fas fa-exclamation-triangle"></i>
+                        </div>
+                        <div class="stat-content">
+                            <h3>${stats.total_vulnerabilidades}</h3>
+                            <p>Vulnerabilidades Detectadas</p>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon warning">
+                            <i class="fas fa-crosshairs"></i>
+                        </div>
+                        <div class="stat-content">
+                            <h3>${stats.total_puertos_escaneados}</h3>
+                            <p>Puertos Escaneados</p>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            container.innerHTML = html;
+        }
+
+        function mostrarResultados(data) {
+            const container = document.getElementById('resultsContainer');
+
+            let html = `
+                <div class="results-section">
+                    <h2><i class="fas fa-list"></i>Puertos Abiertos</h2>
+                    <div class="table-responsive">
+                        <table class="table">
+                            <thead>
+                                <tr>
+                                    <th>Puerto</th>
+                                    <th>Estado</th>
+                                    <th>Servicio</th>
+                                    <th>Versión</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+            `;
+
+            const puertosAbiertos = data.resultados.filter(r => r.estado === 'open');
+            if (puertosAbiertos.lenght > 0) {
+                puertosAbiertos.forEach(puerto => {
+                    html += `
+                    <tr>
+                        <td><strong>${puerto.puerto}</strong></td>
+                        <td><span class=""badge badge-success">${puerto.estado}</span></td>
+                        <td>${puerto.servicio || 'Desconocido'}</td>
+                        <td>${puerto.version || '-'}</td>
+                    </tr>
+
+                    `;
+                });
+            } else {
+                html += '<tr><td colspan="4" class="text-center">No hay puertos abiertos</td></tr>';
+            }
+
+            html += `
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            `;
+
+        //vulnerabilidades
+        if (data.vulnerabilidades.lenght > 0) {
+            html += `
+                <div class="results-section">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+                        <h2><i class="fas fa-bug"></i> Vulnerabilidades Detectadas</h2>
+                        <button class="btn-pdf" onclick="descargarPDF()">
+                            <i class="fas fa-file-pdf"></i> Descargar PDF
+                        </button>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table">
+                            <thead>
+                                <tr>
+                                    <th>Puerto</th>
+                                    <th>Servicio</th>
+                                    <th>Severidad</th>
+                                    <th>Título</th>
+                                    <th>Recomendación</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+            `;
+
+            data.vulnerabilidades.slice(0, 20).forEach(vuln => {
+                const severidad = vuln.severidad.toLowerCase();
+                const badgeClass = `severity-${severidad}`;
+
+                html += `
+                    <tr>
+                        <td>${vuln.puerto}</td>
+                        <td>${vuln.servicio || '-'}</td>
+                        <td><span class="severity-badge ${badgeClass}">${vuln.severidad}</span></td>
+                        <td>${vuln.titulo}</td>
+                        <td><small>${vuln.recomendacion}</small></td>
+                    </tr>
+                `;
+            });
+
+            if (data.vulnerabilidad.lenght > 20) {
+                html += `<tr><td colspan="5" class="text-center"><em>Y ${data.vulnerabilidad.lenght - 20} vulnerabilidades más...</em></td></tr>`;
+            }
+
+            html += `
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            `;
+        }
+
+        conteiner.innerHTML = html;
+        }
+
+        async function descargarPDF() {
+            if (!currentScanId) return;
+
+            try {
+                const response = await fetch(`${API_BASE}/pdf/${currentScanId}`);
+                const blod = await response.blob();
+
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `Reporte_Vulnerabilidades_${new Date().toISOString().slice(0,10)}.pdf`;
+                document.body.appendChild(a);
+                a.click();
+                window.URL.revokeObjectURL(url);
+                a.remove();
+            }catch(error) {
+                showAlert(`Error descargando PDF: ${error.message}`, 'danger');
+            }
+        }
+
+        function showAlert(message, type = 'info') {
+            const container = document.getElementById('alertContainer');
+            if (!container) {
+                console.error('alertContainer no existe en el DOM');
+                return;
+            }
+
+        const alertId = `alert-${Date.now()}`;
+        const alertHtml = `
+            <div id="${alertId}" class="alert alert-${type} alert-dismissible fade show" role="alert">
+                ${message}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+        `;
+        container.innerHTML = alertHtml;
+
+        setTimeout(() => {
+            const alert = document.getElementById(alertId);
+            if (alert) alert.remove();
+    }, 5000);
+}
+
+
+        function resetForm() {
+            document.getElementById('scanBtn').disabled = false;
+            document.getElementById('targetInput').diabled = false;
+            document.getElementById('spinnerContainer').classList.remove('active');
+        }
+            
+    </script>
+</body>   
+</html>
