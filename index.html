@@ -1,0 +1,326 @@
+{% extends "base.html" %}
+
+{% block header %}Dashboard{% endblock %}
+
+{% block content %}
+<!-- Stats Grid -->
+<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+    <!-- Total Scans -->
+    <div class="bg-white rounded-lg shadow p-6 border-l-4 border-blue-500">
+        <div class="flex items-center">
+            <div class="p-3 rounded-full bg-blue-100 text-blue-500 mr-4">
+                <i class="fas fa-search text-2xl"></i>
+            </div>
+            <div>
+                <p class="text-sm text-gray-500 font-bold uppercase">Escaneos Totales</p>
+                <p class="text-2xl font-bold text-gray-800">{{ estadisticas.total_escaneos or 0 }}</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Vulnerabilities -->
+    <div class="bg-white rounded-lg shadow p-6 border-l-4 border-red-500">
+        <div class="flex items-center">
+            <div class="p-3 rounded-full bg-red-100 text-red-500 mr-4">
+                <i class="fas fa-bug text-2xl"></i>
+            </div>
+            <div>
+                <p class="text-sm text-gray-500 font-bold uppercase">Vulnerabilidades</p>
+                <p class="text-2xl font-bold text-gray-800">{{ estadisticas.total_vulnerabilidades or 0 }}</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Open Ports -->
+    <div class="bg-white rounded-lg shadow p-6 border-l-4 border-yellow-500">
+        <div class="flex items-center">
+            <div class="p-3 rounded-full bg-yellow-100 text-yellow-500 mr-4">
+                <i class="fas fa-door-open text-2xl"></i>
+            </div>
+            <div>
+                <p class="text-sm text-gray-500 font-bold uppercase">Puertos Abiertos</p>
+                <p class="text-2xl font-bold text-gray-800">{{ estadisticas.total_puertos_abiertos or 0 }}</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Avg Ports -->
+    <div class="bg-white rounded-lg shadow p-6 border-l-4 border-green-500">
+        <div class="flex items-center">
+            <div class="p-3 rounded-full bg-green-100 text-green-500 mr-4">
+                <i class="fas fa-chart-line text-2xl"></i>
+            </div>
+            <div>
+                <p class="text-sm text-gray-500 font-bold uppercase">Promedio Puertos</p>
+                <p class="text-2xl font-bold text-gray-800">{{ "%.1f"|format(estadisticas.promedio_puertos or 0) }}</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- New Scan & History -->
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+    <!-- New Scan Form -->
+    <div class="bg-white rounded-lg shadow lg:col-span-1">
+        <div class="border-b border-gray-200 p-4 bg-gray-50 rounded-t-lg">
+            <h3 class="text-lg font-semibold text-gray-700">Nuevo Escaneo</h3>
+        </div>
+        <div class="p-6">
+            <form id="scanForm">
+                <div class="mb-4">
+                    <label class="block text-gray-700 text-sm font-bold mb-2" for="target">
+                        Objetivo (IP o Dominio)
+                    </label>
+                    <input class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline" 
+                           id="target" type="text" placeholder="Ej: 192.168.1.1 o google.com">
+                </div>
+                
+                <div class="mb-6">
+                    <label class="block text-gray-700 text-sm font-bold mb-2" for="tipo">
+                        Tipo de Escaneo
+                    </label>
+                    <select class="shadow border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline" id="tipo">
+                        <option value="rapido">Rápido (Puertos comunes)</option>
+                        <option value="completo">Completo (Todos los puertos + Scripts)</option>
+                    </select>
+                </div>
+
+                <div class="flex items-center justify-between">
+                    <button class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded focus:outline-none focus:shadow-outline w-full transition-colors flex justify-center items-center" 
+                            type="submit" id="scanBtn">
+                        <span id="btnText">Iniciar Escaneo</span>
+                        <i class="fas fa-spinner fa-spin ml-2 hidden" id="btnSpinner"></i>
+                    </button>
+                </div>
+            </form>
+            
+            <!-- Active Scan Status -->
+            <div id="scanStatus" class="mt-6 hidden">
+                <div class="bg-blue-50 border border-blue-200 rounded-md p-4">
+                    <div class="flex">
+                        <div class="flex-shrink-0">
+                            <i class="fas fa-circle-notch fa-spin text-blue-500"></i>
+                        </div>
+                        <div class="ml-3">
+                            <h3 class="text-sm leading-5 font-medium text-blue-800">
+                                Escaneando <span id="statusTarget" class="font-bold"></span>...
+                            </h3>
+                            <div class="mt-2 text-sm leading-5 text-blue-700">
+                                <p>Por favor espere, esto puede tomar varios minutos.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- History Table -->
+    <div class="bg-white rounded-lg shadow lg:col-span-2">
+        <div class="border-b border-gray-200 p-4 bg-gray-50 rounded-t-lg flex justify-between items-center">
+            <h3 class="text-lg font-semibold text-gray-700">Escaneos Recientes</h3>
+            <a href="#" class="text-blue-600 hover:text-blue-800 text-sm">Ver todos</a>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="min-w-full leading-normal">
+                <thead>
+                    <tr>
+                        <th class="px-5 py-3 border-b-2 border-gray-200 bg-gray-100 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                            ID
+                        </th>
+                        <th class="px-5 py-3 border-b-2 border-gray-200 bg-gray-100 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                            Target
+                        </th>
+                        <th class="px-5 py-3 border-b-2 border-gray-200 bg-gray-100 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                            Fecha
+                        </th>
+                        <th class="px-5 py-3 border-b-2 border-gray-200 bg-gray-100 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                            Estado
+                        </th>
+                        <th class="px-5 py-3 border-b-2 border-gray-200 bg-gray-100 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                            Vulns
+                        </th>
+                        <th class="px-5 py-3 border-b-2 border-gray-200 bg-gray-100 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                            Acciones
+                        </th>
+                    </tr>
+                </thead>
+                <tbody id="historyTableBody">
+                    {% for escaneo in historial %}
+                    <tr>
+                        <td class="px-5 py-5 border-b border-gray-200 bg-white text-sm">
+                            <p class="text-gray-900 whitespace-no-wrap">#{{ escaneo.id }}</p>
+                        </td>
+                        <td class="px-5 py-5 border-b border-gray-200 bg-white text-sm">
+                            <p class="text-gray-900 whitespace-no-wrap font-semibold">{{ escaneo.target }}</p>
+                        </td>
+                        <td class="px-5 py-5 border-b border-gray-200 bg-white text-sm">
+                            <p class="text-gray-900 whitespace-no-wrap">{{ escaneo.fecha_inicio }}</p>
+                        </td>
+                        <td class="px-5 py-5 border-b border-gray-200 bg-white text-sm">
+                            {% if escaneo.estado == 'completado' %}
+                                <span class="relative inline-block px-3 py-1 font-semibold text-green-900 leading-tight">
+                                    <span aria-hidden="true" class="absolute inset-0 bg-green-200 opacity-50 rounded-full"></span>
+                                    <span class="relative">Completado</span>
+                                </span>
+                            {% elif escaneo.estado == 'en_proceso' %}
+                                <span class="relative inline-block px-3 py-1 font-semibold text-blue-900 leading-tight">
+                                    <span aria-hidden="true" class="absolute inset-0 bg-blue-200 opacity-50 rounded-full"></span>
+                                    <span class="relative">En Proceso</span>
+                                </span>
+                            {% else %}
+                                <span class="relative inline-block px-3 py-1 font-semibold text-red-900 leading-tight">
+                                    <span aria-hidden="true" class="absolute inset-0 bg-red-200 opacity-50 rounded-full"></span>
+                                    <span class="relative">Error</span>
+                                </span>
+                            {% endif %}
+                        </td>
+                        <td class="px-5 py-5 border-b border-gray-200 bg-white text-sm">
+                            <div class="flex items-center">
+                                <span class="mr-2">{{ escaneo.vulnerabilidades_totales or 0 }}</span>
+                                {% if escaneo.severidad_max == 'CRITICA' %}
+                                    <span class="w-3 h-3 bg-red-600 rounded-full" title="Crítica"></span>
+                                {% elif escaneo.severidad_max == 'ALTA' %}
+                                    <span class="w-3 h-3 bg-orange-500 rounded-full" title="Alta"></span>
+                                {% elif escaneo.severidad_max == 'MEDIA' %}
+                                    <span class="w-3 h-3 bg-yellow-500 rounded-full" title="Media"></span>
+                                {% elif escaneo.severidad_max == 'BAJA' %}
+                                    <span class="w-3 h-3 bg-blue-500 rounded-full" title="Baja"></span>
+                                {% endif %}
+                            </div>
+                        </td>
+                        <td class="px-5 py-5 border-b border-gray-200 bg-white text-sm">
+                            <a href="/api/pdf/{{ escaneo.id }}" target="_blank" class="text-blue-600 hover:text-blue-900 mr-2" title="Descargar PDF">
+                                <i class="fas fa-file-pdf"></i>
+                            </a>
+                            <a href="#" onclick="verDetalles({{ escaneo.id }})" class="text-green-600 hover:text-green-900" title="Ver Detalles">
+                                <i class="fas fa-eye"></i>
+                            </a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.getElementById('scanForm').addEventListener('submit', async function(e) {
+        e.preventDefault();
+        
+        const target = document.getElementById('target').value;
+        const tipo = document.getElementById('tipo').value;
+        const btn = document.getElementById('scanBtn');
+        const btnText = document.getElementById('btnText');
+        const btnSpinner = document.getElementById('btnSpinner');
+        const statusDiv = document.getElementById('scanStatus');
+        const statusTarget = document.getElementById('statusTarget');
+
+        if(!target) return;
+
+        // UI Updates
+        btn.disabled = true;
+        btn.classList.add('opacity-50', 'cursor-not-allowed');
+        btnText.textContent = 'Iniciando...';
+        btnSpinner.classList.remove('hidden');
+        statusDiv.classList.remove('hidden');
+        statusTarget.textContent = target;
+
+        try {
+            const response = await fetch('/api/escanear', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({ target, tipo })
+            });
+            
+            const data = await response.json();
+            
+            if(data.success) {
+                // Polling for status
+                checkStatus(data.escaneo_id);
+            } else {
+                alert('Error: ' + data.error);
+                resetUI();
+            }
+        } catch (error) {
+            console.error('Error:', error);
+            alert('Error al iniciar escaneo');
+            resetUI();
+        }
+    });
+
+    function resetUI() {
+        const btn = document.getElementById('scanBtn');
+        const btnText = document.getElementById('btnText');
+        const btnSpinner = document.getElementById('btnSpinner');
+        
+        btn.disabled = false;
+        btn.classList.remove('opacity-50', 'cursor-not-allowed');
+        btnText.textContent = 'Iniciar Escaneo';
+        btnSpinner.classList.add('hidden');
+    }
+
+    async function checkStatus(id) {
+        const statusDiv = document.getElementById('scanStatus');
+        const interval = setInterval(async () => {
+            try {
+                const res = await fetch(`/api/estado/${id}`);
+                const data = await res.json();
+                
+                if(data.estado === 'completado') {
+                    clearInterval(interval);
+                    statusDiv.innerHTML = `
+                        <div class="bg-green-50 border border-green-200 rounded-md p-4">
+                            <div class="flex">
+                                <div class="flex-shrink-0">
+                                    <i class="fas fa-check-circle text-green-500"></i>
+                                </div>
+                                <div class="ml-3">
+                                    <h3 class="text-sm leading-5 font-medium text-green-800">
+                                        Escaneo Completado
+                                    </h3>
+                                    <div class="mt-2 text-sm leading-5 text-green-700">
+                                        <a href="/api/pdf/${id}" target="_blank" class="font-bold underline">Descargar Reporte PDF</a>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                    resetUI();
+                    // Reload page to update stats/history after a delay
+                    setTimeout(() => window.location.reload(), 2000);
+                } else if(data.estado === 'error') {
+                    clearInterval(interval);
+                    statusDiv.innerHTML = `
+                        <div class="bg-red-50 border border-red-200 rounded-md p-4">
+                            <div class="flex">
+                                <div class="flex-shrink-0">
+                                    <i class="fas fa-exclamation-circle text-red-500"></i>
+                                </div>
+                                <div class="ml-3">
+                                    <h3 class="text-sm leading-5 font-medium text-red-800">
+                                        Error en el escaneo
+                                    </h3>
+                                    <p class="text-sm text-red-700">${data.error || 'Error desconocido'}</p>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                    resetUI();
+                }
+            } catch(e) {
+                console.error(e);
+            }
+        }, 2000);
+    }
+    
+    function verDetalles(id) {
+        alert('Funcionalidad de detalles detallados pendiente de implementación. Por favor descargue el PDF.');
+    }
+</script>
+{% endblock %}
