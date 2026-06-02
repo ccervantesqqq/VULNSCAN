@@ -1,0 +1,6 @@
+flask
+python-nmap
+fpdf2
+flask-login
+pytest
+werkzeug
